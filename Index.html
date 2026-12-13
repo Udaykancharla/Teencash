@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7c3aed">
+<title>TeenCash Pro</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:#0f0f1a; color:#e5e5f0; min-height:100vh; padding-bottom:80px;
+  }
+  .header {
+    background:linear-gradient(135deg,#7c3aed,#14b8a6);
+    padding:20px 16px; border-radius:0 0 24px 24px; display:flex;
+    justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10;
+  }
+  .header h1 { font-size:22px; color:#fff; }
+  .pro-badge {
+    background:#fbbf24; color:#0f0f1a; font-size:11px; font-weight:800;
+    padding:4px 10px; border-radius:20px; display:none;
+  }
+  .pro-badge.show { display:inline-block; }
+  .container { padding:16px; max-width:600px; margin:0 auto; }
+  .card {
+    background:#1a1a2e; border-radius:18px; padding:18px; margin-bottom:14px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.3);
+  }
+  .balance { text-align:center; padding:24px 18px; }
+  .balance .label { font-size:13px; color:#8888a8; text-transform:uppercase; letter-spacing:1px; }
+  .balance .amount { font-size:42px; font-weight:800; color:#14b8a6; margin:6px 0; }
+  .balance .sub { display:flex; justify-content:space-around; margin-top:14px; }
+  .balance .sub div { font-size:13px; color:#8888a8; }
+  .balance .sub span { display:block; font-size:18px; font-weight:700; margin-top:2px; }
+  .in { color:#14b8a6; } .out { color:#f87171; }
+  .section-title { font-size:15px; font-weight:700; margin-bottom:12px; color:#c4c4d8; display:flex; justify-content:space-between; align-items:center; }
+  input, select {
+    width:100%; padding:13px; border-radius:12px; border:1px solid #2a2a44;
+    background:#0f0f1a; color:#e5e5f0; font-size:16px; margin-bottom:10px; outline:none;
+  }
+  input:focus, select:focus { border-color:#7c3aed; }
+  button {
+    width:100%; padding:14px; border-radius:12px; border:none; font-size:16px;
+    font-weight:700; cursor:pointer; transition:transform 0.1s;
+  }
+  button:active { transform:scale(0.97); }
+  .btn-primary { background:linear-gradient(135deg,#7c3aed,#14b8a6); color:#fff; }
+  .btn-secondary { background:#2a2a44; color:#e5e5f0; }
+  .btn-small { width:auto; padding:8px 14px; font-size:13px; }
+  .entry {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px; background:#0f0f1a; border-radius:12px; margin-bottom:8px;
+  }
+  .entry .info { flex:1; }
+  .entry .cat { font-size:14px; font-weight:600; }
+  .entry .date { font-size:11px; color:#8888a8; }
+  .entry .amt { font-weight:700; font-size:16px; }
+  .cat-bars { margin-top:8px; }
+  .cat-row { margin-bottom:10px; }
+  .cat-row .top { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+  .bar-bg { height:8px; background:#0f0f1a; border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,#7c3aed,#14b8a6); }
+  .locked { position:relative; opacity:0.7; }
+  .lock-icon { margin-left:6px; }
+  .streak { text-align:center; font-size:15px; color:#fbbf24; font-weight:700; }
+  .goal { margin-bottom:14px; }
+  .goal .top { display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .modal-bg {
+    position:fixed; inset:0; background:rgba(0,0,0,0.8); display:none;
+    align-items:center; justify-content:center; padding:20px; z-index:100;
+  }
+  .modal-bg.show { display:flex; }
+  .modal {
+    background:#1a1a2e; border-radius:22px; padding:24px; max-width:400px; width:100%;
+    animation:pop 0.25s ease;
+  }
+  @keyframes pop { from { transform:scale(0.9); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .modal h2 { font-size:22px; margin-bottom:6px; }
+  .modal p { font-size:13px; color:#8888a8; margin-bottom:16px; }
+  .modal .price { font-size:36px; font-weight:800; color:#14b8a6; text-align:center; margin:12px 0; }
+  .modal .price small { font-size:14px; color:#8888a8; font-weight:400; }
+  .features { font-size:13px; line-height:1.9; margin-bottom:16px; color:#c4c4d8; }
+  .toast {
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
+    background:#14b8a6; color:#fff; padding:12px 22px; border-radius:30px;
+    font-weight:600; font-size:14px; opacity:0; transition:opacity 0.3s; z-index:200;
+    pointer-events:none; white-space:nowrap;
+  }
+  .toast.show { opacity:1; }
+  .empty { text-align:center; color:#55556e; font-size:13px; padding:16px; }
+  .settings { display:flex; gap:10px; margin-top:10px; }
+  .settings button { flex:1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 TeenCash</h1>
+  <span class="pro-badge" id="proBadge">⭐ PRO</span>
+</div>
+
+<div class="container">
+
+  <!-- Balance -->
+  <div class="card balance">
+    <div class="label">Current Balance</div>
+    <div class="amount" id="balance">$0.00</div>
+    <div class="sub">
+      <div>Money In <span class="in" id="totalIn">$0</span></div>
+      <div>Money Out <span class="out" id="totalOut">$0</span></div>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div class="card">
+    <div class="streak">🔥 <span id="streak">0</span> day streak</div>
+  </div>
+
+  <!-- Add Entry -->
+  <div class="card">
+    <div class="section-title">Add Entry</div>
+    <input type="number" id="amount" placeholder="Amount ($)" step="0.01" inputmode="decimal">
+    <select id="type">
+      <option value="expense">💸 Expense</option>
+      <option value="income">💰 Income</option>
+    </select>
+    <select id="category">
+      <option>Allowance</option>
+      <option>Job</option>
+      <option>Food</option>
+      <option>Games</option>
+      <option>Clothes</option>
+      <option>Other</option>
+    </select>
+    <button class="btn-primary" onclick="addEntry()">+ Add Entry</button>
+  </div>
+
+  <!-- Savings Goals (PRO) -->
+  <div class="card" id="goalsCard">
+    <div class="section-title">
+      <span>🎯 Savings Goals <span class="lock-icon" id="goalLock">🔒</span></span>
+    </div>
+    <div id="goalsList"></div>
+    <div id="goalInputs" style="display:none;">
+      <input type="text" id="goalName" placeholder="Goal name (e.g. New Phone)">
+      <input type="number" id="goalTarget" placeholder="Target amount ($)" step="0.01" inputmode="decimal">
+      <button class="btn-secondary" onclick="addGoal()">+ Add Goal</button>
+    </div>
+  </div>
+
+  <!-- Spending by Category -->
+  <div class="card">
+    <div class="section-title">📊 Spending by Category</div>
+    <div class="cat-bars" id="catBars"></div>
+  </div>
+
+  <!-- Recent Entries -->
+  <div class="card">
+    <div class="section-title">
+      <span>Recent Entries</span>
+      <button class="btn-secondary btn-small" onclick="exportCSV()">⬇️ CSV <span id="csvLock">🔒</span></button>
+    </div>
+    <div id="entries"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <div class="section-title">⚙️ Settings</div>
+    <div class="settings">
+      <button class="btn-secondary" onclick="togglePro()" id="proToggle">Upgrade to Pro</button>
+      <button class="btn-secondary" onclick="resetData()" style="color:#f87171;">Reset Data</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Upgrade Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h2>🚀 Upgrade to Pro</h2>
+    <p>Unlock everything. One-time payment, yours forever.</p>
+    <div class="price">$4.99 <small>one-time</small></div>
+    <div class="features">
+      ✅ Unlimited Savings Goals<br>
+      ✅ CSV Export<br>
+      ✅ Custom Categories<br>
+      ✅ Monthly Reports<br>
+      ✅ No Ads + Pro Badge
+    </div>
+    <input type="text" id="cardNum" placeholder="Card number (demo)" value="4242 4242 4242 4242">
+    <button class="btn-primary" onclick="payNow()">Pay $4.99</button>
+    <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal()">Maybe Later</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let entries = JSON.parse(localStorage.getItem('tc_entries') || '[]');
+let goals = JSON.parse(localStorage.getItem('tc_goals') || '[]');
+let isPro = localStorage.getItem('tc_pro') === 'true';
+let lastLogDate = localStorage.getItem('tc_lastLog') || '';
+let streakCount = parseInt(localStorage.getItem('tc_streak') || '0');
+
+// ===== HELPERS =====
+function save() {
+  localStorage.setItem('tc_entries', JSON.stringify(entries));
+  localStorage.setItem('tc_goals', JSON.stringify(goals));
+  localStorage.setItem('tc_pro', isPro);
+  localStorage.setItem('tc_lastLog', lastLogDate);
+  localStorage.setItem('tc_streak', streakCount);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+// ===== ENTRIES =====
+function addEntry() {
+  const amount = parseFloat(document.getElementById('amount').value);
+  const type = document.getElementById('type').value;
+  const category = document.getElementById('category').value;
+  if (!amount || amount <= 0) { toast('Enter a valid amount'); return; }
+
+  entries.unshift({ id: Date.now(), amount, type, category, date: todayStr() });
+
+  // streak logic
+  const today = todayStr();
+  if (lastLogDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    streakCount = (lastLogDate === yesterday) ? streakCount + 1 : 1;
+    lastLogDate = today;
+  }
+
+  document.getElementById('amount').value = '';
+  save(); render(); toast('Entry added ✅');
+}
+
+function deleteEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  save(); render();
+}
+
+// ===== GOALS (PRO) =====
+function addGoal() {
+  if (!isPro) { openModal(); return; }
+  const name = document.getElementById('goalName').value.trim();
+  const target = parseFloat(document.getElementById('goalTarget').value);
+  if (!name || !target || target <= 0) { toast('Fill goal name + target'); return; }
+  goals.push({ id: Date.now(), name, target, saved: 0 });
+  document.getElementById('goalName').value = '';
+  document.getElementById('goalTarget').value = '';
+  save(); render(); toast('Goal added 🎯');
+}
+
+function addToGoal(id, amt) {
+  const g = goals.find(x => x.id === id);
+  if (g) { g.saved = Math.min(g.target, g.saved + amt); save(); render(); }
+}
+
+function deleteGoal(id) {
+  goals = goals.filter(g => g.id !== id);
+  save(); render();
+}
+
+// ===== PRO =====
+function openModal() { document.getElementById('modal').classList.add('show'); }
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+function payNow() {
+  isPro = true; save(); closeModal(); render();
+  toast('🎉 Welcome to Pro!');
+}
+
+function togglePro() {
+  if (isPro) {
+    isPro = false; save(); render(); toast('Downgraded to Free');
+  } else {
+    openModal();
+  }
+}
+
+// ===== CSV EXPORT (PRO) =====
+function exportCSV() {
+  if (!isPro) { openModal(); return; }
+  if (entries.length === 0) { toast('No entries to export'); return; }
+  let csv = 'Date,Type,Category,Amount\n';
+  entries.forEach(e => { csv += `${e.date},${e.type},${e.category},${e.amount}\n`; });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'teencash_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+  toast('CSV downloaded ⬇️');
+}
+
+// ===== RESET =====
+function resetData() {
+  if (!confirm('Delete all data? This cannot be undone.')) return;
+  entries = []; goals = []; isPro = false; streakCount = 0; lastLogDate = '';
+  save(); render(); toast('All data reset');
+}
+
+// ===== RENDER =====
+function render() {
+  // Pro badge
+  document.getElementById('proBadge').classList.toggle('show', isPro);
+  document.getElementById('proToggle').textContent = isPro ? 'Downgrade to Free' : 'Upgrade to Pro';
+
+  // Goals lock
+  document.getElementById('goalLock').style.display = isPro ? 'none' : 'inline';
+  document.getElementById('goalInputs').style.display = isPro ? 'block' : 'none';
+  document.getElementById('csvLock').style.display = isPro ? 'none' : 'inline';
+
+  // Balance
+  let totalIn = 0, totalOut = 0;
+  entries.forEach(e => { if (e.type === 'income') totalIn += e.amount; else totalOut += e.amount; });
+  const balance = totalIn - totalOut;
+  document.getElementById('balance').textContent = '$' + balance.toFixed(2);
+  document.getElementById('totalIn').textContent = '$' + totalIn.toFixed(0);
+  document.getElementById('totalOut').textContent = '$' + totalOut.toFixed(0);
+
+  // Streak
+  document.getElementById('streak').textContent = streakCount;
+
+  // Goals
+  const gl = document.getElementById('goalsList');
+  if (goals.length === 0) {
+    gl.innerHTML = '<div class="empty">No goals yet' + (isPro ? ' — add one below' : ' — upgrade to Pro') + '</div>';
+  } else {
+    gl.innerHTML = goals.map(g => {
+      const pct = Math.min(100, (g.saved / g.target) * 100).toFixed(0);
+      return `<div class="goal">
+        <div class="top"><span>${g.name}</span><span>$${g.saved.toFixed(0)} / $${g.target.toFixed(0)}</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="btn-secondary btn-small" onclick="addToGoal(${g.id}, 5)">+$5</button>
+          <button class="btn-secondary btn-small" onclick="addToGoal(${g.id}, 10)">+$10</button>
+          <button class="btn-secondary btn-small" onclick="deleteGoal(${g.id})" style="color:#f87171;">Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Category bars (expenses only)
+  const cats = {};
+  entries.filter(e => e.type === 'expense').forEach(e => {
+    cats[e.category] = (cats[e.category] || 0) + e.amount;
+  });
+  const maxCat = Math.max(...Object.values(cats), 1);
+  const cb = document.getElementById('catBars');
+  if (Object.keys(cats).length === 0) {
+    cb.innerHTML = '<div class="empty">No expenses yet</div>';
+  } else {
+    cb.innerHTML = Object.entries(cats).sort((a,b) => b[1]-a[1]).map(([cat, amt]) => `
+      <div class="cat-row">
+        <div class="top"><span>${cat}</span><span>$${amt.toFixed(2)}</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${(amt/maxCat)*100}%"></div></div>
+      </div>
+    `).join('');
+  }
+
+  // Recent entries
+  const el = document.getElementById('entries');
+  if (entries.length === 0) {
+    el.innerHTML = '<div class="empty">No entries yet — add your first one above</div>';
+  } else {
+    el.innerHTML = entries.slice(0, 15).map(e => `
+      <div class="entry">
+        <div class="info">
+          <div class="cat">${e.category}</div>
+          <div class="date">${e.date}</div>
+        </div>
+        <div class="amt ${e.type === 'income' ? 'in' : 'out'}">
+          ${e.type === 'income' ? '+' : '-'}$${e.amount.toFixed(2)}
+        </div>
+        <button class="btn-secondary btn-small" style="margin-left:8px; color:#f87171;" onclick="deleteEntry(${e.id})">✕</button>
+      </div>
+    `).join('');
+  }
+}
+
+// ===== INIT =====
+render();
+</script>
+</body>
+</html>
